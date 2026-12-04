@@ -2091,6 +2091,12 @@ nav.tabs button[data-tab="me"]{--tc:#E2445C;display:none}
 .mc-stale{margin:10px 0 0;font-size:.84rem;font-weight:650;background:rgba(0,0,0,.18);border-radius:10px;padding:7px 10px}
 .mc-row{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--rule);font-size:.94rem}
 .mc-row .grow{min-width:0}.mc-row small{display:block;color:var(--muted);font-size:.8rem}
+.pyl-tick{all:unset;box-sizing:border-box;cursor:pointer;flex:none;width:30px;height:30px;border-radius:9px;border:2px solid var(--rule-2);display:grid;place-items:center;font-weight:800;color:#fff}
+.pyl-tick:focus-visible{outline:2px solid var(--g1);outline-offset:2px}.pyl-tick.on{cursor:default;background:#0B8043;border-color:#0B8043;font-size:.9rem}
+.pyl-name{all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0;font-size:.94rem}.pyl-name:focus-visible{outline:2px solid var(--g1);outline-offset:2px;border-radius:6px}
+.pyl-neg{color:var(--red);font-weight:700}.pyl-done{color:var(--muted);text-decoration:line-through}.pyl-done small{text-decoration:none}
+.pyl-ask{background:var(--gold-soft);border-left:3px solid var(--gold);border-radius:12px;padding:10px 12px;margin:12px 0 4px}.pyl-ask p{margin:4px 0 2px;font-size:.86rem}
+.pyl-q{flex-wrap:wrap}.pyl-btns{flex-basis:100%;display:flex;gap:8px;flex-wrap:wrap}
 .mc-ic{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.82rem}
 .mc-ok{background:var(--good-soft);color:var(--good)}.mc-as{background:var(--sheet-2);color:var(--muted)}.mc-due{background:var(--sheet-2);color:var(--ink-2)}
 .mc-diff{background:var(--gold-soft);color:var(--gold)}.mc-miss{background:var(--red-soft);color:var(--red)}
@@ -2236,18 +2242,18 @@ function applyLocal(path, data) {
   else if (c === 'bsheet') { if (data) S.bsheet[id] = data; else delete S.bsheet[id]; [ymAdd(id, -1), id].forEach(m => { if (S.bsheet[m]) foodFri(S.bsheet[m], m); }); }
   else if (c === 'xsheet') { S.xsheet = S.xsheet || {}; if (data) S.xsheet[id] = data; else delete S.xsheet[id]; }
   else if (c === 'private') { if (id==='calendar') S.cal = data || {feeds:[]}; }
-  else if (c === 'state') { if (id==='zilch') S.zilch = data||null; if (id==='checks') S.checks = data||{done:{}}; if (id==='trip') S.trip = data||{done:{}}; if (id==='cover') S.cover = data||{days:{}}; if (id==='hours') S.hours = data||null; if (id==='carlog') S.carlog = data||null; if (id==='leaveplan') S.leaveplan = data||null; if (id==='pricewatch') S.pricewatch = data||null; if (id==='blc') S.blc = data||null; if (id==='olddebts') S.olddebts = data||null; if (id==='yearplan') S.yearplan = data||null; if (id==='finance') S.finance = data||null; if (id==='pension') S.pension = data||null; if (id==='bank') S.bank = data||null; }
+  else if (c === 'state') { if (id==='zilch') S.zilch = data||null; if (id==='checks') S.checks = data||{done:{}}; if (id==='trip') S.trip = data||{done:{}}; if (id==='cover') S.cover = data||{days:{}}; if (id==='hours') S.hours = data||null; if (id==='carlog') S.carlog = data||null; if (id==='leaveplan') S.leaveplan = data||null; if (id==='pricewatch') S.pricewatch = data||null; if (id==='blc') S.blc = data||null; if (id==='olddebts') S.olddebts = data||null; if (id==='yearplan') S.yearplan = data||null; if (id==='finance') S.finance = data||null; if (id==='pension') S.pension = data||null; if (id==='bank') S.bank = data||null; if (id==='paylist') S.paylist = data||null; }
   else if (c === 'meals') S.meals = data || {lib:[], plan:{}};
 }
 /* Every record is one row in the `docs` table: path (e.g. "bills/b_rent") plus its JSON data. */
 const CACHE_KEY = 'hhq-cache-v1';
 let cacheTimer;
 function resetState() {
-  Object.assign(S, { media:{}, settings:{}, days:{}, bills:[], goals:[], spend:[], budget:{cats:[]}, car:{}, service:[], fuel:[], checks:{done:{}}, trip:{done:{}}, cal:{feeds:[]}, list:[], debts:[], trips:[], carrem:[], payslips:[], files:[], stmt:{}, stmtMeta:null, bsheet:{}, leave:null, plans:[], pot:{entries:[]}, wish:{lists:{}}, buys:[], shops:{}, kids:{}, cover:{days:{}}, hours:null, carlog:null, leaveplan:null, pricewatch:null, blc:null, olddebts:null, yearplan:null, finance:null, pension:null, bank:null, xsheet:{}, meals:{lib:[], plan:{}} });
+  Object.assign(S, { media:{}, settings:{}, days:{}, bills:[], goals:[], spend:[], budget:{cats:[]}, car:{}, service:[], fuel:[], checks:{done:{}}, trip:{done:{}}, cal:{feeds:[]}, list:[], debts:[], trips:[], carrem:[], payslips:[], files:[], stmt:{}, stmtMeta:null, bsheet:{}, leave:null, plans:[], pot:{entries:[]}, wish:{lists:{}}, buys:[], shops:{}, kids:{}, cover:{days:{}}, hours:null, carlog:null, leaveplan:null, pricewatch:null, blc:null, olddebts:null, yearplan:null, finance:null, pension:null, bank:null, paylist:null, xsheet:{}, meals:{lib:[], plan:{}} });
 }
 function snapshotRows() {
   const rows = [];
-  rows.push(['settings/main', S.settings], ['budget/main', S.budget], ['car/main', S.car], ['state/checks', S.checks], ['state/trip', S.trip], ['private/calendar', S.cal]); if (S.stmtMeta) rows.push(['stmt/meta', S.stmtMeta]); if (S.bank) rows.push(['state/bank', S.bank]); Object.entries(S.stmt).forEach(([k,d]) => rows.push([`stmt/${k}`, d])); Object.entries(S.bsheet).forEach(([k,d]) => rows.push([`bsheet/${k}`, d])); if (S.leave) rows.push(['leave/main', S.leave]); if (S.pot && (S.pot.entries||[]).length) rows.push(['pot/main', S.pot]); if (S.wish && Object.keys(S.wish.lists||{}).length) rows.push(['wish/main', S.wish]); Object.entries(S.shops||{}).forEach(([k,d]) => rows.push([`shops/${k}`, d])); Object.entries(S.kids||{}).forEach(([k,d]) => rows.push([`kids/${k}`, d])); if (S.cover) rows.push(['state/cover', S.cover]); if (S.hours) rows.push(['state/hours', S.hours]); if (S.carlog) rows.push(['state/carlog', S.carlog]); if (S.leaveplan) rows.push(['state/leaveplan', S.leaveplan]); if (S.pricewatch) rows.push(['state/pricewatch', S.pricewatch]); if (S.meals) rows.push(['meals/main', S.meals]);
+  rows.push(['settings/main', S.settings], ['budget/main', S.budget], ['car/main', S.car], ['state/checks', S.checks], ['state/trip', S.trip], ['private/calendar', S.cal]); if (S.stmtMeta) rows.push(['stmt/meta', S.stmtMeta]); if (S.bank) rows.push(['state/bank', S.bank]); if (S.paylist) rows.push(['state/paylist', S.paylist]); Object.entries(S.stmt).forEach(([k,d]) => rows.push([`stmt/${k}`, d])); Object.entries(S.bsheet).forEach(([k,d]) => rows.push([`bsheet/${k}`, d])); if (S.leave) rows.push(['leave/main', S.leave]); if (S.pot && (S.pot.entries||[]).length) rows.push(['pot/main', S.pot]); if (S.wish && Object.keys(S.wish.lists||{}).length) rows.push(['wish/main', S.wish]); Object.entries(S.shops||{}).forEach(([k,d]) => rows.push([`shops/${k}`, d])); Object.entries(S.kids||{}).forEach(([k,d]) => rows.push([`kids/${k}`, d])); if (S.cover) rows.push(['state/cover', S.cover]); if (S.hours) rows.push(['state/hours', S.hours]); if (S.carlog) rows.push(['state/carlog', S.carlog]); if (S.leaveplan) rows.push(['state/leaveplan', S.leaveplan]); if (S.pricewatch) rows.push(['state/pricewatch', S.pricewatch]); if (S.meals) rows.push(['meals/main', S.meals]);
   Object.entries(S.days).forEach(([id,d]) => rows.push([`days/${id}`, d]));
   Object.entries(S.media || {}).forEach(([id,d]) => rows.push([`media/${id}`, d]));
   Object.keys(COLL).forEach(c => S[c].forEach(({id, ...d}) => rows.push([`${c}/${id}`, d])));
@@ -6255,12 +6261,15 @@ function mcMonth(ym) {
     return { ...b, key, left, todo: r2(todo), why, ticked: mk === 'done', over: r2(Math.max(0, b.spent - b.planned)) }; });
   const unplanned = bl.filter(b => !b.planned && b.spent > 0.5).sort((a, b) => b.spent - a.spent);
   const pots = r2(all.filter(r => r.cat === 'Between our accounts' && r.to === 'Other Nationwide account').reduce((s, r) => s + r.out - r.in, 0));
-  const todo = [...fixed.filter(f => f.left > 0).map(f => ({ key: f.key, n: f.n, a: f.left, due: f.due, hard: true, why: f.due ? `Due ${dayShort(f.due)}` : 'Not seen on the bank yet' })), ...budgets.filter(b => b.todo > 0.5).map(b => ({ key: b.key, n: b.n, a: b.todo, why: b.why, hard: b.k === 'zilch' || b.k === 'gifts' || LUMP.includes(b.k) }))];
+  let todo = [...fixed.filter(f => f.left > 0).map(f => ({ key: f.key, n: f.n, a: f.left, due: f.due, hard: true, why: f.due ? `Due ${dayShort(f.due)}` : 'Not seen on the bank yet' })), ...budgets.filter(b => b.todo > 0.5).map(b => ({ key: b.key, n: b.n, a: b.todo, why: b.why, hard: b.k === 'zilch' || b.k === 'gifts' || LUMP.includes(b.k) }))];
   /* the rest of what Zilch is paying for never leaves the bank this month, so it comes off what is still to go out (never more than the budgets still have to come) */
-  const zf = zc.share > 0 && zc.price > 0 ? zc.share / zc.price : zs().upfront / 100, zLeft = zc.price > 0.5 ? r2(Math.max(0, Math.min(zc.price - Math.max(0, zTaken - zc.till) / (zf || 0.25), budgets.filter(b => b.k !== 'zilch').reduce((s, b) => s + b.todo, 0)))) : 0;
-  const stillOut = r2(todo.reduce((s, x) => s + x.a, 0) - zLeft);
+  const zf = zc.share > 0 && zc.price > 0 ? zc.share / zc.price : zs().upfront / 100; let zLeft = zc.price > 0.5 ? r2(Math.max(0, Math.min(zc.price - Math.max(0, zTaken - zc.till) / (zf || 0.25), budgets.filter(b => b.k !== 'zilch').reduce((s, b) => s + b.todo, 0)))) : 0;
+  let stillOut = r2(todo.reduce((s, x) => s + x.a, 0) - zLeft);
+  /* the family's own list for this pay month (state/paylist) takes over from the worked-out one: only what is still unticked on it counts */
+  const L = pylList(ym);
+  if (L) { todo = pylDue(L).map(x => ({ key: 'l:' + x.id, n: x.n, a: r2(Number(x.a) || 0), due: x.d || null, hard: x.k !== 'plan', why: x.d ? `Due ${dayShort(x.d)}` : 'On your list' })); zLeft = 0; stillOut = r2(todo.reduce((s, x) => s + x.a, 0)); }
   const over = r2(budgets.reduce((s, b) => s + b.over, 0)), notPlanned = r2(unplanned.reduce((s, b) => s + b.spent, 0)), extraBills = r2(fixed.filter(f => f.st === 'diff').reduce((s, f) => s + Math.max(0, f.paid - f.planned), 0));
-  const M = { ym, from, to, sTo, bal, fixed, budgets, todo, unplanned, pots, stillOut, over, notPlanned, extraBills, overspend: r2(over + notPlanned + extraBills), hasBank: all.length > 0, zcover: zc.price > 0.5 ? { price: zc.price, share: zc.share, taken: r2(zTaken), left: zLeft } : null };
+  const M = { ym, from, to, sTo, bal, fixed, budgets, todo, unplanned, pots, stillOut, over, notPlanned, extraBills, overspend: r2(over + notPlanned + extraBills), hasBank: all.length > 0, list: L, zcover: !L && zc.price > 0.5 ? { price: zc.price, share: zc.share, taken: r2(zTaken), left: zLeft } : null };
   if (bal) { const t = today(), start = bal.d > t ? t : bal.d, days = Math.max(1, daysBetween(t, to));
     M.days = days; M.free = r2(bal.bal - stillOut); M.committed = r2(todo.filter(x => x.hard).reduce((s, x) => s + x.a, 0)); M.pot = r2(bal.bal - M.committed + zLeft); M.daily = Math.max(0, M.pot) / days; /* the pot is everything for food, fuel and treats until payday */
     { let ws = t; while (parse(ws).getDay() !== 5) ws = addDays(ws, -1); if (ws < from) ws = from; let we = addDays(ws, 7); while (parse(we).getDay() !== 5) we = addDays(we, -1); if (we <= ws) we = addDays(ws, 7); if (we > to) we = to;
@@ -6268,8 +6277,9 @@ function mcMonth(ym) {
       M.week = { start: ws, end: we, daysLeft: dl, left: r2(M.daily * dl), spent }; }
     M.level = M.free < -10 ? 'red' : M.free < MC_TIGHT ? 'amber' : 'green'; /* a few pounds under is tight, not an alarm */
     /* day by day: dated bills on their day, everything else spread evenly */
-    const dated = {}; let spread = Math.max(0, budgets.reduce((s, b) => s + b.todo, 0) - zLeft);
-    fixed.filter(f => f.left).forEach(f => { if (f.due && f.due > start) dated[f.due] = (dated[f.due] || 0) + f.left; else spread += f.left; });
+    const dated = {}; let spread = L ? 0 : Math.max(0, budgets.reduce((s, b) => s + b.todo, 0) - zLeft);
+    if (L) todo.forEach(x => { const on = !x.due ? null : x.due > start ? x.due : addDays(start, 1); if (on && on < to) dated[on] = (dated[on] || 0) + x.a; else spread += x.a; }); /* on a list, dated things come off on their day */
+    else fixed.filter(f => f.left).forEach(f => { if (f.due && f.due > start) dated[f.due] = (dated[f.due] || 0) + f.left; else spread += f.left; });
     const n = Math.max(1, daysBetween(start, to) - 1), each = spread / n; let v = bal.bal; M.series = [{ d: start, v }];
     for (let d = addDays(start, 1); d < to; d = addDays(d, 1)) { v -= each + (dated[d] || 0); M.series.push({ d, v: r2(v) }); if (v < -0.5 && !M.runOut) M.runOut = d; }
   }
@@ -6310,7 +6320,7 @@ function mcHomeCard() {
   const cur = mcCur(); if (!S.bsheet[cur]) return '';
   const M = mcNow(), T = mcTitle(M), stale = M && M.bal && daysBetween(M.bal.d, today()) >= 4;
   return `<section class="panel nopad glance mc-home">${headCard({ tone: T.tone, kicker: T.kicker, title: T.title, meta: `<span style="font-weight:500">${T.sub}</span>`,
-    body: M && M.bal ? mcCells(M) + (stale ? `<p class="mc-stale">The balance is ${esc(mcAge(M))} old. Update it so this stays right.</p>` : '') + (M.overspend > 20 ? `<p class="mc-stale">${money(M.overspend, 0)} spent outside the plan so far this pay month.</p>` : '') : '',
+    body: M && M.bal ? mcCells(M) + (stale ? `<p class="mc-stale">The balance is ${esc(mcAge(M))} old. Update it so this stays right.</p>` : '') + (M.list && pylAsk(M.list).length ? `<p class="mc-stale">${nOf(pylAsk(M.list).length, 'thing')} on your list (${money(pylSum(pylAsk(M.list)), 0)}) still to check. Not counted yet.</p>` : '') + (M.overspend > 20 ? `<p class="mc-stale">${money(M.overspend, 0)} spent outside the plan so far this pay month.</p>` : '') : '',
     actions: hcBtn(M && M.bal ? 'Update balance' : 'Add balance', 'mcbal') + (M && M.bal ? hcBtn('Can we afford it?', 'mcafford') : '') + hcBtn('Detail', 'tab', 'data-v="money" data-seg="check"') })}</section>` + (M && M.bal ? mcWeekPanel(M, true) : '') + (daysBetween(M ? M.from : today(), today()) <= 3 ? mcReviewPanel(ymAdd(cur, -1), true) : '');
 }
 function mcForecastChart(M) {
@@ -6370,7 +6380,7 @@ function viewCheck() {
   const zcRow = M.zcover && M.zcover.left > 0.5 ? `<div class="mc-row"><span class="grow">Going on Zilch, not the bank<small>Things in this list that Zilch is paying for. Only Zilch's share comes out of the bank, and that is in Zilch repayments.</small></span><b>−${money(M.zcover.left, M.zcover.left % 1 ? 2 : 0)}</b></div>` : '';
   const todoP = `<section class="panel"><h2>Still to go out before payday <span class="sub">${money(M.stillOut, 0)} ${mcQ('out')}</span></h2>
     ${M.todo.length ? `<p class="note">This is everything the app is taking off your balance. If one has already been paid, or isn't happening, tap <b>Done</b> and it stops counting.</p>${M.todo.sort((a, b) => b.a - a.a).map(x => `<div class="mc-row"><span class="grow">${esc(x.n)}<small>${esc(x.why)}</small></span><b>${money(x.a, x.a % 1 ? 2 : 0)}</b><button type="button" class="btn small" data-act="mcdone" data-k="${esc(x.key)}" data-v="done">Done</button></div>`).join('')}${zcRow}` : `<p class="empty">Nothing. Everything planned for this pay month has gone out, so what's in the bank is yours until ${esc(dayShort(M.to))}.</p>`}
-    ${(() => { const tk = [...M.fixed.filter(f => f.st === 'ticked').map(f => [f.key, f.n]), ...M.budgets.filter(b => b.ticked).map(b => [b.key, b.n])]; return tk.length ? `<details class="mc-det"><summary>Ticked as done by you (${tk.length})</summary>${tk.map(([k, n]) => `<div class="mc-row"><span class="grow">${esc(n)}</span><button type="button" class="btn small ghost" data-act="mcdone" data-k="${esc(k)}" data-v="">Undo</button></div>`).join('')}</details>` : ''; })()}</section>`;
+    ${(() => { const tk = [...M.fixed.filter(f => f.st === 'ticked').map(f => [f.key, f.n]), ...M.budgets.filter(b => b.ticked).map(b => [b.key, b.n])]; return tk.length ? `<details class="mc-det"><summary>Ticked as done by you (${tk.length})</summary>${tk.map(([k, n]) => `<div class="mc-row"><span class="grow">${esc(n)}</span><button type="button" class="btn small ghost" data-act="mcdone" data-k="${esc(k)}" data-v="">Undo</button></div>`).join('')}</details>` : ''; })()}${M.bal ? `<div class="btnrow" style="margin-top:10px"><button type="button" class="btn small ghost" data-act="pylstart">Make our own list from this</button></div>` : ''}</section>`;
   /* 1: what to do, in words */
   const act = [];
   if (M.bal && M.level === 'red') act.push(['var(--red)', `Find ${money(-M.free, 0)} before ${dayShort(M.to)}`, `Ways to do it: move money in from savings or the holiday pot, or tick off anything in the list above that's already been paid.`]);
@@ -6410,7 +6420,63 @@ function viewCheck() {
   const foot = `<section class="panel"><h2>Keeping this up to date</h2><div class="list">
     <div class="insight"><i style="background:var(--good-bar)"></i><div class="grow"><div class="t">Bank balance</div><div class="m" style="font-size:.88rem">${M.bal ? `${money(M.bal.bal, 2)}, ${M.bal.src === 'typed' ? 'typed in' : 'from the bank payments'} ${esc(mcAge(M))}.` : 'Not added yet.'} Takes ten seconds: open the banking app, then tap Update balance.</div></div><button type="button" class="btn small" data-act="mcbal">Update</button></div>
     <div class="insight"><i style="background:var(--g1)"></i><div class="grow"><div class="t">Bank payments</div><div class="m" style="font-size:.88rem">${sTo ? `Loaded up to ${esc(dayShort(sTo))}.` : 'None loaded yet.'} Download the transactions from Nationwide's internet bank and tap Import, or Claude adds them in the weekly bank check-in.</div></div><div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn small" data-act="nwimp">Import</button><button type="button" class="btn small ghost" data-act="qbank">Check</button></div></div></div></section>`;
-  return head + freshNote + (M.bal ? mcWeekPanel(M) : '') + todoP + actPanel + fc + bills + budgets + unp + mcStreakPanel() + mcCushionPanel() + mcReviewPanel(ymAdd(cur, -1)) + zilch + subP + patP + foot;
+  return head + freshNote + (M.bal ? mcWeekPanel(M) : '') + (M.list ? pylPanel(M) : todoP) + actPanel + fc + bills + budgets + unp + mcStreakPanel() + mcCushionPanel() + mcReviewPanel(ymAdd(cur, -1)) + zilch + subP + patP + foot;
+}
+/* ----- Money check: the family's own list of what is still to pay (state/paylist) -----
+   { ym, made, by, note, items: [{ id, n, a, d (date, optional), w (words for when, optional), k: 'zilch'|'bill'|'plan'|'other', s: 'due'|'ask'|'done', t (a note, optional) }] }
+   'due' is still to come out of the bank and is the only state that counts; 'ask' means nobody is sure yet; 'done' is paid or not happening.
+   While the current pay month has a list, mcMonth uses it in place of its own worked-out one, so Home, this page and the morning warning all agree. */
+const PYL_KIND = [['bill', 'A bill or subscription'], ['zilch', 'A Zilch instalment'], ['plan', 'Food, fuel or shopping'], ['other', 'Something else']];
+const pylList = ym => { const L = S.paylist; return L && L.ym === ym && Array.isArray(L.items) && L.items.length ? L : null; };
+const pylSort = items => items.map((x, i) => [x, i]).sort((a, b) => (a[0].d || '9999').localeCompare(b[0].d || '9999') || a[1] - b[1]).map(x => x[0]);
+const pylDue = L => pylSort(L.items.filter(x => x.s === 'due' && Number(x.a) > 0));
+const pylAsk = L => L.items.filter(x => x.s === 'ask' && Number(x.a) > 0);
+const pylSum = xs => Math.round(xs.reduce((s, x) => s + (Number(x.a) || 0), 0) * 100) / 100;
+const pylWhen = x => x.w || (x.d ? dayShort(x.d) : 'No date');
+async function pylSave(items) { const L = S.paylist; if (!L) return; const y = window.scrollY; await put('state/paylist', { ...L, items }); mcSync.last = 0; setTimeout(mcSync, 50); window.scrollTo(0, y); }
+async function pylSet(id, st) { const L = S.paylist; if (!L || !L.items.some(x => x.id === id)) return; await pylSave(L.items.map(x => x.id === id ? { ...x, s: st } : x)); toast(st === 'done' ? 'Ticked off. It no longer counts' : 'Counted as still to pay'); }
+function pylPanel(M) {
+  const L = M.list, due = pylDue(L), ask = pylAsk(L), done = L.items.filter(x => x.s === 'done'), bal = M.bal ? M.bal.bal : null, last = dayShort(addDays(M.to, -1));
+  const out = pylSum(due), left = bal == null ? null : Math.round((bal - out) * 100) / 100, askSum = pylSum(ask), worst = left == null ? null : Math.round((left - askSum) * 100) / 100;
+  let run = bal;
+  const rows = due.map(x => { const a = Number(x.a) || 0; if (run != null) run = Math.round((run - a) * 100) / 100;
+    return `<div class="mc-row"><button type="button" class="pyl-tick" data-act="pylset" data-id="${esc(x.id)}" data-v="done" aria-label="Tick off ${esc(x.n)}"></button><button type="button" class="pyl-name grow" data-act="pyledit" data-id="${esc(x.id)}">${esc(x.n)}<small>${esc(pylWhen(x))}${run != null ? ` · leaves <span${run < 0 ? ' class="pyl-neg"' : ''}>${money(run, 2)}</span>` : ''}</small></button><b>${money(a, 2)}</b></div>`; }).join('');
+  const sum = bal == null ? `<div class="banner"><span>Type in the bank balance and this works out what will be left.</span><button type="button" class="btn small" data-act="mcbal">Add balance</button></div>`
+    : `<div class="mc-sum plain" style="margin:10px 0 2px"><div><span>In the bank</span><b>${money(bal, 2)}</b><small>${M.bal.src === 'typed' ? 'typed in' : 'from the bank'} ${esc(mcAge(M))}</small></div><div><span>Still to pay</span><b>${money(out, 2)}</b><small>${nOf(due.length, 'thing')}</small></div><div><span>${left >= 0 ? `Left on ${esc(last)}` : 'Short by'}</span><b${left < 0 ? ' class="pyl-neg"' : ''}>${money(Math.abs(left), 2)}</b><small>${left >= 0 ? 'the day before payday' : `before ${esc(dayShort(M.to))}`}</small></div></div>`;
+  const askP = ask.length ? `<div class="pyl-ask"><b>Not sure yet: ${nOf(ask.length, 'thing')}, ${money(askSum, askSum % 1 ? 2 : 0)}</b><p>These are not counted until one of you says.${worst == null ? '' : worst >= 0 ? ` If they all still have to be paid from the bank, ${money(worst, 2)} would be left.` : ` If they all still have to be paid from the bank, you would be ${money(-worst, 2)} short.`}</p>
+    ${ask.map(x => `<div class="mc-row pyl-q"><button type="button" class="pyl-name grow" data-act="pyledit" data-id="${esc(x.id)}">${esc(x.n)}${x.t ? `<small>${esc(x.t)}</small>` : ''}</button><b>${money(Number(x.a) || 0, 2)}</b><div class="pyl-btns"><button type="button" class="btn small" data-act="pylset" data-id="${esc(x.id)}" data-v="due">Still to pay</button><button type="button" class="btn small ghost" data-act="pylset" data-id="${esc(x.id)}" data-v="done">Paid or not needed</button></div></div>`).join('')}</div>` : '';
+  const doneP = done.length ? `<details class="mc-det"><summary>Ticked off (${done.length}), ${money(pylSum(done), pylSum(done) % 1 ? 2 : 0)}</summary>${done.map(x => `<div class="mc-row"><span class="pyl-tick on" aria-hidden="true">✓</span><span class="grow pyl-done">${esc(x.n)}<small>${esc(pylWhen(x))}</small></span><b class="pyl-done">${money(Number(x.a) || 0, 2)}</b><button type="button" class="btn small ghost" data-act="pylset" data-id="${esc(x.id)}" data-v="due">Undo</button></div>`).join('')}</details>` : '';
+  return `<section class="panel"><h2>Until payday: still to pay <span class="sub">${money(out, 0)}</span></h2>
+    <p class="note">Tick a thing once it has come out of the bank, or if it is not happening, and it stops counting. Update the bank balance when you tick things off, so the last figure stays right. Tap a name to change it.</p>
+    ${sum}${askP}${rows || `<p class="empty">Nothing left to pay on the list. What is in the bank is yours until ${esc(dayShort(M.to))}.</p>`}${doneP}
+    <div class="btnrow" style="margin-top:12px"><button type="button" class="btn small" data-act="pyladd">Add to the list</button><button type="button" class="btn small ghost" data-act="mcbal">Update balance</button><button type="button" class="btn small ghost" data-act="pylauto">Use the app's own list</button></div>
+    <p class="note" style="margin-top:8px">${L.note ? esc(L.note) : `Your own list${L.made ? `, made ${esc(dayShort(L.made))}` : ''}.`} While it is here, Money check and the card on Home use it.</p></section>`;
+}
+function pylForm(id) {
+  const L = S.paylist; if (!L) return; const x = id ? L.items.find(i => i.id === id) : null; if (id && !x) return;
+  openSheet(x ? 'Change this' : 'Add something to pay', `${fld('pylN', 'What is it?', x ? x.n : '', 'text', 'maxlength="80"')}
+    <div class="field"><label for="pylA">How much comes out of the bank?</label><div class="zinput"><span>£</span><input id="pylA" name="pylA" inputmode="decimal" placeholder="0.00" value="${x ? esc(String(x.a)) : ''}" aria-label="Amount"></div></div>
+    ${fld('pylD', 'When? Leave empty if you do not know', x ? x.d || '' : '', 'date')}
+    ${sel('pylK', 'What kind of thing?', x ? x.k || 'other' : 'other', PYL_KIND)}
+    ${sel('pylS', 'Where is it up to?', x ? x.s : 'due', [['due', 'Still to pay from the bank'], ['ask', 'Not sure yet'], ['done', 'Paid, or not happening']])}`, async () => {
+    const n = v('pylN').trim(), a = num(v('pylA')), d = v('pylD'); if (!n) throw new Error('Say what it is'); if (a === null || a <= 0) throw new Error('Type in the amount, such as 12.50');
+    const it = { ...(x || { id: uid('pyl') }), n, a: Math.round(a * 100) / 100, k: v('pylK') || 'other', s: v('pylS') || 'due' }; if (d) it.d = d; else delete it.d; if (x && (x.d || '') !== d) delete it.w; /* the words for when went with the old date */
+    await pylSave(x ? L.items.map(i => i.id === x.id ? it : i) : [...L.items, it]); window.__toastAfter = x ? 'Saved' : 'Added to the list';
+  }, x ? { onDelete: () => pylSave(L.items.filter(i => i.id !== x.id)) } : { saveLabel: 'Add' });
+}
+/* start a list from what the app is counting right now, so the family can tick, change and add to it */
+async function pylStart() {
+  const M = mcNow(); if (!M) return; if (M.list) return toast('You already have a list');
+  /* things Zilch is paying for only cost the bank Zilch's share, which is already in Zilch repayments: take that part off the budgets, as the worked-out list does */
+  const isBud = x => /^b:/.test(x.key) && x.key !== 'b:zilch', bsum = M.todo.filter(isBud).reduce((t, x) => t + x.a, 0), keep = bsum > 0 && M.zcover ? Math.max(0, 1 - M.zcover.left / bsum) : 1;
+  const items = M.todo.map(x => ({ x, a: Math.round(x.a * (isBud(x) ? keep : 1) * 100) / 100 })).filter(o => o.a >= 0.5).map(({ x, a }, i) => { const it = { id: `pyl_${Date.now().toString(36)}${i}`, n: x.n, a, k: /zilch/i.test(x.n) ? 'zilch' : isBud(x) ? 'plan' : 'bill', s: 'due' }; if (x.due && x.due >= today()) it.d = x.due; return it; });
+  if (!items.length) return toast('Nothing is left to pay, so there is nothing to list');
+  const y = window.scrollY; await put('state/paylist', { ym: M.ym, made: today(), by: me(), items }); mcSync.last = 0; setTimeout(mcSync, 50); window.scrollTo(0, y); toast('Your own list is ready. Tick, change or add to it');
+}
+function pylAuto() {
+  openSheet('Use the app\'s own list?', `<p class="note">This removes your own list for this pay month, ticks and all. Money check goes back to working out what is still to pay from the Spreadsheet and the bank payments.</p>`, async () => {
+    await remove('state/paylist'); mcSync.last = 0; setTimeout(mcSync, 50); window.__toastAfter = 'Back to the app\'s own list';
+  }, { saveLabel: 'Remove our list', cancelLabel: 'Keep it', noFocus: true });
 }
 function mcBalForm() {
   const M = mcNow(), B = M && M.bal;
@@ -9979,6 +10045,11 @@ document.addEventListener('click', async e => {
   if (a==='mchelp') return mcHelp();
   if (a==='mcopen') { UI.mcOpen = UI.mcOpen === el.dataset.v ? null : el.dataset.v; const y = window.scrollY; render(); window.scrollTo(0, y); return; }
   if (a==='mcdone') return mcMark(el.dataset.k, el.dataset.v);
+  if (a==='pylset') return pylSet(el.dataset.id, el.dataset.v === 'done' ? 'done' : 'due');
+  if (a==='pyledit') return pylForm(el.dataset.id);
+  if (a==='pyladd') return pylForm(null);
+  if (a==='pylstart') return pylStart();
+  if (a==='pylauto') return pylAuto();
   if (a==='mcwhat') return mcWhat(el.dataset.k);
   if (a==='mcafford') return mcAffordForm();
   if (a==='mcbuy') { closeSheet(); return buyForm(null, { a: Number(el.dataset.a) || 0 }); }
