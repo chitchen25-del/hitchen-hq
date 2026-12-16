@@ -2370,7 +2370,7 @@ function gridRows(ms) {
   const groups = [];
   /* coming in */
   const inc = { t: 'Coming in', cls: 'in', key: 'i', rows: [] };
-  if (ms.some(ym => S.bsheet[ym] && S.bsheet[ym].viki)) inc.rows.push({ n: "Viki's pay", viki: 1, vals: ms.map(ym => { const d = S.bsheet[ym]; return d && d.viki && !d.viki.off ? { v: bsViki(d, ym) } : null; }) });
+  if (ms.some(ym => S.bsheet[ym] && S.bsheet[ym].viki)) inc.rows.push({ n: "Viki's pay", viki: 1, vals: ms.map(ym => { const d = S.bsheet[ym]; return d && d.viki && !d.viki.off ? { v: bsViki(d, ym), edit: { viki: 1, ym } } : null; }) });
   const incNames = []; ms.forEach(ym => ((S.bsheet[ym] || {}).inc || []).forEach(x => { if (x.n && !incNames.some(n => gk(n) === gk(x.n))) incNames.push(x.n); }));
   incNames.forEach(n => inc.rows.push({ n, sec: 'i', rep: repOf(ms, 'i', n), vals: ms.map(ym => { const d = S.bsheet[ym]; if (!d) return null; const i = (d.inc || []).findIndex(x => gk(x.n) === gk(n)); const x = d.inc[i];
     return { v: x && bsOn(x) ? Number(x.a) || 0 : 0, edit: { ym, sec: 'i', n, i } }; }) }));
@@ -2421,7 +2421,7 @@ function gridSheet() {
     <tr class="gt big"><th class="gn">Left this month</th>${tot.map(t => `<td class="${t && t.left < 0 ? 'neg' : 'pos'}">${t ? money(t.left, 2) : '–'}</td>`).join('')}</tr>
     <tr class="gt big"><th class="gn">In the bank, carried over</th>${carried.map((v, i) => { const cs = S.bsheet[ms[i]] && S.bsheet[ms[i]].carryStart; const fresh = cs != null && cs !== ''; return `<td class="${v != null && v < 0 ? 'neg' : 'pos'}">${v == null ? '–' : `<button type="button" class="gcarry" data-act="gcarry" data-v="${ms[i]}" aria-label="Carried over after the ${esc(monShort(ms[i]))} pay: ${money(v, 2)}. Tap to start fresh from this month">${fresh ? '<span class="gfresh" title="Started fresh this month">↺</span>' : ''}${money(v, 2)}</button>`}</td>`; }).join('')}</tr>`;
   return `<section class="panel gpanel"><div class="gwrap"><table class="gtab"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
-    <p class="note">One column per pay: from that payday to the day before the next. Type in a shaded box to change that month's amount, and it asks whether the months after should change too. Spend on Zilch with + Add under Zilch repayments, so the repayments land in the months that follow. Tap a line's name to rename it, change it for every month, or delete it. Use + Add to add a new line. Tap Viki's pay to change her on-call days and hours. "Carried over" adds up each month's leftover from this pay on, so it shows whether the money lasts.</p></section>${gridCheck(ms, tot, carried)}${recentPanel()}`;
+    <p class="note">One column per pay: from that payday to the day before the next. Type in a shaded box to change that month's amount, and it asks whether the months after should change too. Spend on Zilch with + Add under Zilch repayments, so the repayments land in the months that follow. Tap a line's name to rename it, change it for every month, or delete it. Use + Add to add a new line. Viki's pay works itself out from her on call: type over it to set your own figure, or clear the box to go back. Tap her name to add a payslip or change her on-call days. "Carried over" adds up each month's leftover from this pay on, so it shows whether the money lasts.</p></section>${gridCheck(ms, tot, carried)}${recentPanel()}`;
 }
 /* "Does it add up?": the things that usually go wrong, checked every time the spreadsheet is drawn */
 function gridCheck(ms, tot, carried) {
@@ -2526,17 +2526,21 @@ function growForm(secKey, name) {
 function gvikiForm() {
   const ms = gridSheetMonths(), from = UI.hym && ms.includes(UI.hym) ? UI.hym : ms[0], d0 = S.bsheet[from], items = ((d0 && d0.viki && d0.viki.items) || []);
   const LAB = { 'Weekday': 'Weekday on calls', 'Weekend': 'Weekend on calls', '2nd on call (WD)': '2nd on call, weekdays', '2nd on call (WE)': '2nd on call, weekends', '1.5 Hours': 'Call-out hours at time and a half', 'Double hours': 'Call-out hours at double time', 'BH- shift- 1.5': 'Bank holiday shift hours' };
-  openSheet("Viki's pay", `<p class="note" style="margin-top:0">Her pay is worked out from these, with her tax, NI and pension. Her payslip replaces it once it's in.</p>`
+  openSheet("Viki's pay", `<p class="note" style="margin-top:0">Got the payslip? Add it and the real figure is used everywhere.</p><div class="btnrow" style="margin:0 0 12px"><button type="button" class="btn small" data-act="vslip" data-ym="${esc(vikiSlipNext())}">Add ${esc(monShort(vikiSlipNext()))} payslip</button></div>`
     + sel('gvFrom', 'Starting from', from, ms.map(ym => [ym, `${monthName(ym)} pay`]))
-    + sel('gvAuto', 'How it is worked out', d0 && d0.viki && d0.viki.auto ? 'auto' : 'own', [['auto', 'From the on call and call-outs she logs'], ['own', 'From the numbers I type below']])
+    + sel('gvAuto', 'How it is worked out', d0 && d0.viki && d0.viki.auto ? 'auto' : d0 && d0.viki && d0.viki.mode !== 'calc' ? 'typed' : 'own', [['auto', 'From the on call and call-outs she logs'], ['own', 'From the on-call numbers I type below'], ['typed', 'I\'ll type the take-home myself']])
+    + `<div id="gvTyped">${fld('gvNet', 'Take-home (£)', d0 && d0.viki ? bsViki(d0, from).toFixed(2) : '', 'number', 'step="0.01" min="0" inputmode="decimal"')}</div>`
     + `<p class="note" id="gvAutoNote">Each month's pay follows what she logged in the claim month before, so November's call-outs land in the December pay. It updates by itself.</p>`
     + `<div class="fields2" id="gvOwn">${items.map((it, i) => fld(`gvQ${i}`, `${esc(LAB[it.n] || it.n)} <small>(£${Number(it.r).toFixed(2)})</small>`, it.q ?? 0, 'number', 'step="0.5" min="0" inputmode="decimal"')).join('')}</div>`
     + `<p class="note" id="gvOut"></p>` + sel('gvHow', 'Which months', 'on', [['on', 'That month and every month after'], ['one', 'Just that month']]), async () => {
-    const fromYm = v('gvFrom'), targets = v('gvHow') === 'one' ? [fromYm] : ms.filter(ym => ym >= fromYm);
-    for (const ym of targets) { const d = bsClone(S.bsheet[ym]); if (!d.viki) continue; if (v('gvAuto') === 'auto') d.viki = { ...d.viki, mode: 'calc', auto: true }; else { d.viki = { ...d.viki, mode: 'calc', items: (d.viki.items || items).map((it, i) => ({ ...it, q: num(v(`gvQ${i}`)) || 0 })) }; delete d.viki.auto; } delete d.viki.actual; await put(`bsheet/${ym}`, d); }
+    const fromYm = v('gvFrom'), how = v('gvAuto'), net = num(v('gvNet')), all = v('gvHow') === 'one' ? [fromYm] : ms.filter(ym => ym >= fromYm);
+    if (how === 'typed' && (net === null || net < 0)) throw new Error('Type the take-home, such as 4250.00');
+    const targets = all.filter(ym => !S.payslips.some(x => x.id === ym && x.net)); /* a real payslip always wins */
+    if (!targets.length) throw new Error(`Her ${monthName(fromYm)} payslip is in, so that's the figure used. Change it under Family, Viki, Payslips`);
+    for (const ym of targets) { const d = bsClone(S.bsheet[ym]); if (!d.viki) continue; if (how === 'typed') d.viki = vikiTyped(d.viki, Math.round(net * 100) / 100); else if (how === 'auto') d.viki = { ...d.viki, mode: 'calc', auto: true }; else { d.viki = { ...d.viki, mode: 'calc', items: (d.viki.items || items).map((it, i) => ({ ...it, q: num(v(`gvQ${i}`)) || 0 })) }; delete d.viki.auto; } delete d.viki.actual; await put(`bsheet/${ym}`, d); }
     window.__toastAfter = targets.length > 1 ? `Saved for ${targets.length} months` : 'Saved';
   });
-  const out = () => { const ym = v('gvFrom'), d = S.bsheet[ym]; if (!d || !d.viki) return; const au = v('gvAuto') === 'auto'; $('#gvOwn').hidden = au; $('#gvAutoNote').hidden = !au;
+  const out = () => { const ym = v('gvFrom'), d = S.bsheet[ym]; if (!d || !d.viki) return; const au = v('gvAuto') === 'auto', ty = v('gvAuto') === 'typed'; $('#gvOwn').hidden = au || ty; $('#gvAutoNote').hidden = !au; $('#gvTyped').hidden = !ty; if (ty) { $('#gvOut').textContent = ''; return; }
     if (au) { const f = vikiAuto({ ...d, viki: { ...d.viki, auto: true, mode: 'calc' } }, ym), o = $('#gvOut'); if (o) o.textContent = f ? `That's about ${money(f.net, 2)} take-home for the ${monthName(ym)} pay${f.real ? ', from her payslip' : ''}.` : `Nothing on the rota or logged for that one yet, so it stays on her usual numbers (about ${money(bsVikiSlip(d, ym).net, 2)}) until there is.`; return; }
     const t = bsVikiSlip({ ...d, viki: { ...d.viki, items: (d.viki.items || items).map((it, i) => ({ ...it, q: num(v(`gvQ${i}`)) || 0 })) } }, ym); const o = $('#gvOut'); if (o) o.textContent = `That's about ${money(t.net, 2)} take-home for the ${monthName(ym)} pay.`; };
   $('#sheetForm').addEventListener('input', out); $('#sheetForm').addEventListener('change', out); out();
@@ -2544,6 +2548,7 @@ function gvikiForm() {
 async function gridSave(inp) {
   let e; try { e = JSON.parse(inp.dataset.gcell); } catch (x) { return; }
   const v = num(inp.value), d = S.bsheet[e.ym] ? bsClone(S.bsheet[e.ym]) : null; if (!d) return;
+  if (e.viki) return gridSaveViki(e.ym, inp.value);
   const a = v === null ? 0 : Math.round(v * 100) / 100;
   if (e.buys) { const id = `by_typed_${e.ym}`, old = liveBuys().find(b => b.id === id), adj = Math.round((a - (buysNet(e.ym) - (old ? Number(old.a) || 0 : 0))) * 100) / 100;
     UI.hym = e.ym; if (Math.abs(adj) < 0.005) { if (old) await remove(`buys/${id}`); } else await put(`buys/${id}`, { d: payday(e.ym), a: adj, n: 'Extra spends typed into the Spreadsheet', ym: e.ym, cover: 'spare', cuts: [], extra: 0, typed: true });
@@ -2559,6 +2564,22 @@ async function gridSave(inp) {
     async () => { await gridCarryOn(e.ym, e.sec, e.n, a); window.__toastAfter = `${e.n} is now ${money(a, 2)} from the ${monShort(e.ym)} pay onwards`; },
     { saveLabel: 'Every month after too', cancelLabel: `Just ${monShort(e.ym)}`, noFocus: true });
 }
+/* her pay for one month, typed over the worked-out figure. Clearing the box goes back to working it out.
+   Once that month's payslip is in, the typed amount corrects the payslip, so both always agree. */
+async function gridSaveViki(ym, raw) {
+  const d = bsClone(S.bsheet[ym]), t = String(raw || '').trim(), n = num(t); UI.bs = null; UI.hym = ym; if (!d.viki) return;
+  if (t && (n === null || n < 0)) { render(); return toast('Type an amount, such as 4250.00'); }
+  const a = n === null ? null : Math.round(n * 100) / 100, slip = S.payslips.find(x => x.id === ym && x.net), mon = monShort(ym);
+  if (a !== null && Math.abs(a - bsViki(d, ym)) < 0.005) return render();
+  if (slip) { if (!a) { render(); return toast(`Her ${mon} payslip is in. To remove it, go to Family, Viki, Payslips`); }
+    const { id, ...old } = slip; await put(`payslips/${ym}`, { ...old, net: a }); await put(`bsheet/${ym}`, { ...d, viki: { ...d.viki, actual: a } });
+    return toast(`${mon} payslip changed to ${money(a, 2)}`); }
+  d.viki = a === null ? vikiWorked(d.viki) : vikiTyped(d.viki, a); await put(`bsheet/${ym}`, d);
+  toast(a === null ? `${mon}: back to working it out, ${money(bsViki(d, ym), 2)}` : `${mon}: Viki's pay set to ${money(a, 2)}`);
+}
+/* typed in by hand, remembering how it was worked out before, and back again */
+function vikiTyped(vk, a) { const { auto, actual, ...r } = vk, typed = !auto && vk.mode !== 'calc'; return { ...r, mode: 'fixed', fixed: a, was: typed ? vk.was || 'auto' : auto ? 'auto' : 'calc' }; }
+function vikiWorked(vk) { const { auto, actual, was, ...r } = vk; return { ...r, mode: 'calc', ...(was === 'calc' ? {} : { auto: true }) }; }
 /* the same line in every later month's sheet (amount lines only, not "how many × price" ones) */
 function gridLaterRows(ym, sec, n) {
   return Object.keys(S.bsheet).filter(k => k > ym).sort().map(k => { const d = S.bsheet[k]; if (!d) return null;
@@ -5135,7 +5156,7 @@ const dayShort = s => { const d = parse(s); return `${DOWS[d.getDay()].slice(0,3
 function viewViki() {
   const ym = UI.cal, r = vk(), m = vikiMonth(ym);
   const payYM = r.arrears ? ymOf(addMonths(`${ym}-01`,1)) : ym;
-  const pd = payday(payYM), p = slipFor(m, payYM), tot = p.gross || 1;
+  const pd = vikiPayday(payYM), p = slipFor(m, payYM), tot = p.gross || 1;
   const sa = slipAdjust(), netAdj = p.net + sa.adj, real = S.payslips.find(x => x.id===payYM);
   const mName = MONTHS[parse(`${ym}-01`).getMonth()];
   const stack = `<div class="stack" aria-hidden="true" style="margin-top:12px"><i style="width:${r.salary/tot*100}%;background:var(--rule-2)"></i><i style="width:${m.oc/tot*100}%;background:var(--oc)"></i><i style="width:${m.co/tot*100}%;background:var(--gold-bar)"></i></div>`;
@@ -5195,7 +5216,7 @@ function viewViki() {
     <p class="note">${(() => { const cy = claimYM(today()), o = (vk().cutoffs || {})[cy]; return o ? `<b>Early cut-off:</b> the ${esc(monthName(cy))} claim runs ${esc(rangeLabel(cy))}, so anything after the ${o}th goes on the next one. ` : ''; })()}${Number(r.cutoff) ? `Each claim runs from the ${r.cutoff}th to the ${r.cutoff-1}th, so on call from the ${r.cutoff}th goes on next month's claim. ` : ''}${Object.keys(CAL.days||{}).length ? 'Dashed days come from your Google Calendar. ' : ''}Tap a day to set the shift. Use "Call-outs, times or overtime" in there for the rest.</p></section>`;
 
   const noRates = !r.salary ? `<div class="banner">Viki's pay rates aren't set yet. <button class="btn small ghost" data-act="vrates">Add them</button></div>` : '';
-  return noRates + hero + week + cal + claimTable(ym, m) + earningsPanel(ym) + leavePanel();
+  return noRates + hero + vikiSlipsPanel() + week + cal + claimTable(ym, m) + earningsPanel(ym) + leavePanel();
 }
 
 function claimRows(m) {
@@ -5623,18 +5644,64 @@ function leavePanel() {
     <div class="gauge" style="padding-top:0"><div class="gh"><span class="t" style="font-stretch:125%;font-weight:800;font-size:1.5rem">${fh(left)} hours left</span><span class="amt"><small>about ${Math.floor(left/9.5)} days</small></span></div>${gauge(used/r.leaveHours,'lg')}
     <div class="m">${fh(past)}h taken, ${fh(used-past)}h booked, of ${fh(r.leaveHours)}h. Leave days count the hours in her calendar entry (such as “AL 9.5”), otherwise 9.5 hours.</div></div></section>`;
 }
+/* the payslip to add next: the earliest of last month, this month and next month that isn't in yet */
+function vikiSlipNext() { const t = ymOf(today()), got = S.payslips.filter(x => x.net).map(x => x.id).sort(); return [-1, 0, 1].map(n => ymAdd(t, n)).find(m => !got.includes(m) && (!got.length || m > got[0])) || ymAdd(t, 1); }
+function vikiSlipsPanel() {
+  const ym = vikiSlipNext(), pd = vikiPayday(ym), soon = today() >= addDays(pd, -10), L = S.payslips.filter(x => x.net && /^\d{4}-\d\d$/.test(x.id)).sort((a, b) => a.id < b.id ? 1 : -1).slice(0, 4);
+  return `<section class="panel"><h2>Payslips</h2>
+    <p class="note" style="margin-top:0">${today() >= pd ? 'Paid' : 'Next pay'} ${esc(dayShort(pd))}. Add a photo, screenshot or PDF and the app reads it, then updates the Spreadsheet, the plan and her pay estimate.</p>
+    <div class="btnrow"><button type="button" class="btn${soon ? '' : ' ghost'}" data-act="vslip" data-ym="${esc(ym)}">Add ${esc(monthName(ym))} payslip</button></div>
+    ${L.length ? `<div class="list" style="margin-top:10px">${L.map(x => `<button type="button" class="rowbtn" data-act="vslip" data-ym="${esc(x.id)}"><div class="grow"><div class="t">${esc(monthName(x.id))}</div><div class="m">Paid ${esc(dayShort(x.paid || vikiPayday(x.id)))}${x.gross ? `, ${money(x.gross, 2)} before deductions` : ''}</div></div><div class="amt">${money(x.net, 2)}</div></button>`).join('')}</div>` : ''}</section>`;
+}
+async function slipRead(file) {
+  const pdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+  if (!pdf) return askCall({ action: 'payslip', file: (await askShrink(file)).b64, mediaType: 'image/jpeg' });
+  if (file.size > 4 * 1024 * 1024) throw new Error('that PDF is over 4 MB, so try a screenshot of it');
+  const url = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('the file wouldn\'t open')); r.readAsDataURL(file); });
+  return askCall({ action: 'payslip', file: String(url).split(',')[1], mediaType: 'application/pdf' });
+}
 function slipForm(ym, after) {
-  const x = S.payslips.find(p => p.id===ym) || {};
-  openSheet(`Payslip, ${monthName(ym)}`, `<p class="note">Enter the net pay from her payslip. The app compares it with its estimate and uses the difference to make future estimates more accurate.</p>
-    <div class="fields2">${fld('psNet','Take-home (net pay) £', x.net ?? '', 'number','step="0.01" inputmode="decimal"')}${fld('psGross','Total payments £ (optional)', x.gross ?? '', 'number','step="0.01" inputmode="decimal"')}</div>${photoField('psPh', 'Photo of the payslip (optional)', x.img)}`, async () => {
-    const net = num(v('psNet')); if (!net || net < 0) throw new Error('Enter the take-home figure, such as 6233.92');
-    const data = { ...(x.paid ? { paid: x.paid } : {}), net }; const g = num(v('psGross')); if (g) data.gross = g;
-    const ph = getPh(); if (ph) data.img = await uploadPhoto(ph); else if (x.img && !($('#psPhDel') && $('#psPhDel').checked)) data.img = x.img;
-    await put(`payslips/${ym}`, data);
-    const sh = S.bsheet[ym]; if (sh && sh.viki && !sh.viki.off) await put(`bsheet/${ym}`, { ...sh, viki: { ...sh.viki, actual: net } }); /* one entry updates both */
-    if (after) setTimeout(after, 350);
-  }, x.net ? { onDelete: () => remove(`payslips/${ym}`) } : {});
-  const getPh = photoWatch('psPh');
+  const slip = m => S.payslips.find(p => p.id === m) || {}, x = slip(ym), editing = !!x.net, now = ymOf(today());
+  const months = [...new Set([-2, -1, 0, 1].map(n => ymAdd(now, n)).concat(ym))].filter(m => m === ym || !slip(m).net).sort();
+  let read = null, busy = false;
+  openSheet(editing ? `Payslip, ${monthName(ym)}` : 'Add Viki\'s payslip', `<div class="field"><label for="psRead">Let the app read it</label><label class="btn small">Choose a photo or PDF<input type="file" id="psRead" accept="image/*,application/pdf" hidden></label></div>
+    <p class="note" id="psMsg" role="status">It fills in the boxes for you to check. Or just type the take-home.</p>
+    ${editing ? '' : sel('psYm', 'Which pay', ym, months.map(m => [m, `${monthName(m)} pay`]))}
+    <div class="fields2">${fld('psNet','Take-home (net pay) £', x.net ?? '', 'number','step="0.01" inputmode="decimal"')}${fld('psGross','Total payments £ (optional)', x.gross ?? '', 'number','step="0.01" inputmode="decimal"')}</div>
+    <label class="toggle" id="psTaxBox" hidden><input type="checkbox" id="psTax"> <span id="psTaxT"></span></label>${photoField('psPh', 'Keep a photo of it (optional)', x.img)}`, async () => {
+    if (busy) throw new Error('Still reading the payslip. Give it a few seconds');
+    const net = num(v('psNet')), m = editing ? ym : v('psYm'), old = slip(m); if (!net || net < 0) throw new Error('Enter the take-home figure, such as 4250.00');
+    const paid = read && read.paid && ymOf(read.paid) === m ? read.paid : old.paid, data = { ...(paid ? { paid } : {}), net }; const g = num(v('psGross')); if (g) data.gross = g;
+    const ph = getPh(); if (ph) data.img = await uploadPhoto(ph); else if (old.img && !($('#psPhDel') && $('#psPhDel').checked)) data.img = old.img;
+    const tax = $('#psTax') && $('#psTax').checked && read ? read.tax : null;
+    await put(`payslips/${m}`, data);
+    const sh = S.bsheet[m]; if (sh && sh.viki && !sh.viki.off) await put(`bsheet/${m}`, { ...sh, viki: { ...sh.viki, actual: net } }); /* one entry updates both */
+    if (tax) await put('settings/main', { ...S.settings, viki: { ...(S.settings.viki || {}), taxCode: tax } });
+    window.__toastAfter = `${monShort(m)} pay is now ${money(net, 2)} everywhere`;
+    if (after && m === ym) setTimeout(after, 350);
+  }, editing ? { onDelete: async () => { await remove(`payslips/${ym}`); const sh = S.bsheet[ym]; if (sh && sh.viki && sh.viki.actual != null) { const { actual, ...vk0 } = sh.viki; await put(`bsheet/${ym}`, { ...sh, viki: vk0 }); } } } : {}); /* without its payslip the month goes back to being worked out */
+  const getPh = photoWatch('psPh'), form = $('#sheetForm'), say = (t, bad) => { const o = $('#psMsg'); if (o) { o.textContent = t; o.style.color = bad ? 'var(--red)' : ''; } };
+  $('#psRead').addEventListener('change', async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || busy) return;
+    busy = true; read = null; $('#psTax').checked = false; $('#psTaxBox').hidden = true; say('Reading it. This takes a few seconds…');
+    try {
+      const r = await slipRead(f); if ($('#sheetForm') !== form) return; /* closed while it was reading */
+      const net = Number(r.net), gross = Number(r.gross) || 0, ded = Number(r.deductions) || 0, paid = /^\d{4}-\d\d-\d\d$/.test(r.paid || '') ? r.paid : '', m = paid ? ymOf(paid) : '';
+      if (!(net > 0)) throw new Error('it couldn\'t find the take-home figure');
+      if (m && m !== (editing ? ym : v('psYm'))) {
+        if (editing) throw new Error(`that one was paid on ${shortDate(paid)}, and this is the ${monthName(ym)} payslip`);
+        if (slip(m).net) throw new Error(`that's her ${monthName(m)} payslip, which is already in at ${money(slip(m).net, 2)}`);
+        if (!months.includes(m)) throw new Error(`that one was paid on ${shortDate(paid)}, which is too far back to add here`);
+        $('#psYm').value = m; }
+      $('#psNet').value = net.toFixed(2); $('#psGross').value = gross ? gross.toFixed(2) : '';
+      const code = Number((/\d+/.exec(String(r.taxCode || '')) || [])[0]) || 0, had = Number(vk().taxCode) || 0; read = { paid, tax: code && code !== had ? code : 0 };
+      if (read.tax) { $('#psTaxT').textContent = `Her tax code is ${r.taxCode} on this payslip and ${had} in the app. Use the new one`; $('#psTax').checked = true; $('#psTaxBox').hidden = false; }
+      const off = gross && ded && Math.abs(gross - ded - net) > 0.02, mm = editing ? ym : v('psYm'), sh = S.bsheet[mm], exp = sh && sh.viki && !editing ? bsViki({ ...sh, viki: { ...sh.viki, actual: null } }, mm) : 0;
+      say(off ? `The figures it read don't add up (${money(gross, 2)} less ${money(ded, 2)} isn't ${money(net, 2)}), so check them against the payslip before saving.`
+        : `Read it: ${money(net, 2)} take-home${paid ? `, paid ${dayShort(paid)}` : ''}.${exp ? ` The app had ${money(exp, 2)}.` : ''} Check it, then tap Save.`, off);
+    } catch (err) { if ($('#sheetForm') === form) say(/nokey/.test(err.message) ? 'Reading needs the Claude key first: open Ask (the sparkle button) to add it. You can still type the take-home.' : `Couldn't use that: ${err.message}. You can still type the take-home.`, true); }
+    finally { busy = false; }
+  });
 }
 function printClaim(ym) {
   const m = vikiMonth(ym), rows = claimRows(m);

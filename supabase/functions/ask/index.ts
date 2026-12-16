@@ -163,6 +163,24 @@ Deno.serve(async (req: Request) => {
     if (!use) return json({ error: 'Couldn\'t read those screenshots. Try clearer ones.' }, 502);
     return json({ balance: use.input.balance ?? null, available: use.input.available ?? null, lines: Array.isArray(use.input.lines) ? use.input.lines : [] });
   }
+  if (body.action === 'payslip') {
+    /* read one payslip (photo, screenshot or PDF): the pay figures only. Nothing is stored here, and the app asks before saving. */
+    const key = await getKey(); if (!key) return json({ error: 'nokey' }, 400);
+    const file = typeof body.file === 'string' && body.file.length < 6_000_000 ? body.file : ''; if (!file) return json({ error: 'add a smaller photo or PDF of the payslip' }, 400);
+    const pdf = body.mediaType === 'application/pdf';
+    const content: any[] = [{ type: pdf ? 'document' : 'image', source: { type: 'base64', media_type: pdf ? 'application/pdf' : 'image/jpeg', data: file } },
+      { type: 'text', text: `Today is ${localNow().date}. Read this UK or Isle of Man payslip. Use the figures for this pay period only, never the year-to-date ones. Copy amounts exactly as printed, and leave out anything you can't read clearly or that isn't there. If it isn't a payslip, leave everything out. Don't give names, addresses, National Insurance numbers, payroll numbers or bank details.` }];
+    const tool = { name: 'payslip', description: 'The pay figures read from the payslip', input_schema: { type: 'object', properties: {
+      net: { type: 'number', description: 'Net pay (take-home) this period' }, gross: { type: 'number', description: 'Total payments this period, before deductions' },
+      deductions: { type: 'number', description: 'Total deductions this period' }, paid: { type: 'string', description: 'Pay date as YYYY-MM-DD' }, taxCode: { type: 'string', description: 'Tax code as printed, such as 1200L' } } } };
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model: MODEL, max_tokens: 2000, output_config: { effort: 'low' }, tools: [tool], tool_choice: { type: 'tool', name: 'payslip' }, messages: [{ role: 'user', content }] }) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const m = out?.error?.message || `Claude answered ${res.status}`; return json({ error: res.status === 401 ? 'the API key was turned down. Add a new one in Ask settings' : m }, 502); }
+    const use = (out.content || []).find((c: any) => c.type === 'tool_use'); if (!use) return json({ error: 'it wasn\'t clear enough to read' }, 502);
+    const { net = null, gross = null, deductions = null, paid = null, taxCode = null } = use.input || {};
+    return json({ net, gross, deductions, paid, taxCode });
+  }
   const q = String(body.q || '').trim().slice(0, 1500); if (!q) return json({ error: 'Ask a question' }, 400);
   const key = await getKey(); if (!key) return json({ error: 'nokey' }, 400);
   const n = localNow(), ctx = await context(auth, n.date);
